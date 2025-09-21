@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>⚽ Football Freekicks Ultimate</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Arial Rounded MT Bold', 'Arial', sans-serif;
+            touch-action: none;
+        }
+
+        body {
+            background: #2E7D32;
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 30px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+        }
+
+        .input-group {
+            margin: 15px 0;
+            width: 100%;
+            max-width: 300px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #FFF;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        button {
+            width: 100%;
+            max-width: 300px;
+            padding: 16px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 12px;
+            background: #FF5722;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:active {
+            background: #E64A19;
+        }
+
+        /* Game Screen */
+        #game-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 500px;
+            padding: 0 20px;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        .field {
+            position: relative;
+            width: 95%;
+            max-width: 420px;
+            height: 300px;
+            background: linear-gradient(to bottom, #8BC34A, #33691E);
+            border-radius: 12px;
+            margin: 20px 0;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        /* GOAL AREA */
+        .goal-area {
+            position: absolute;
+            top: 0;
+            left: 10%;
+            width: 80%;
+            height: 120px;
+            z-index: 2;
+            border: 6px solid white;
+            border-bottom: none;
+            box-sizing: border-box;
+        }
+
+        .net {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            right: 6px;
+            bottom: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(0,0,0,0.2) 4px, rgba(0,0,0,0.2) 8px),
+                        repeating-linear-gradient(90deg, transparent, transparent 4px, rgba(0,0,0,0.2) 4px, rgba(0,0,0,0.2) 8px);
+        }
+
+        /* KEEPER IMAGE — YOUR BOBBLEHEAD COURTOIS */
+        .keeper-container {
+            position: absolute;
+            width: 60px;
+            height: 90px;
+            top: 30px; /* Just below crossbar */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            transition: all 0.6s cubic-bezier(0.3, 0, 0.7, 1);
+        }
+
+        .keeper-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 4px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        }
+
+        /* BALL + PLAYER NUMBER */
+        .ball-container {
+            position: absolute;
+            top: 210px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            text-align: center;
+        }
+
+        .ball {
+            font-size: 3.5rem;
+            line-height: 1;
+        }
+
+        .player-number-tag {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+            display: inline-block;
+        }
+
+        /* UI */
+        .power-meter {
+            width: 80%;
+            max-width: 300px;
+            height: 12px;
+            background: #333;
+            border-radius: 6px;
+            margin: 15px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .power-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, #FF5252, #FFD700, #4CAF50);
+            border-radius: 6px;
+            transition: width 0.05s ease;
+        }
+
+        .curve-indicator, .wind-indicator {
+            position: absolute;
+            font-size: 1.5rem;
+            z-index: 20;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        .curve-indicator {
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .wind-indicator {
+            top: 10px;
+            right: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .instructions {
+            font-size: 1rem;
+            margin: 10px 0;
+            opacity: 0.9;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .result {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin: 10px 0;
+            min-height: 30px;
+            text-align: center;
+            padding: 0 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Setup Screen -->
+    <div class="screen" id="setup-screen">
+        <h1>⚽ Football Freekicks Ultimate</h1>
+        <div class="input-group">
+            <label>Your Jersey Name:</label>
+            <input type="text" id="player-name" placeholder="e.g. Ronaldo" maxlength="15" required />
+        </div>
+        <div class="input-group">
+            <label>Jersey Number (1-99):</label>
+            <input type="number" id="player-number" min="1" max="99" placeholder="7" required />
+        </div>
+        <button id="start-btn">🎯 START FREEKICKS</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="screen hidden" id="game-screen">
+        <div class="header">
+            <div class="player-info">
+                <span id="display-name">Player</span> #<span id="display-number">7</span>
+            </div>
+            <div class="score">Score: <span id="score">0</span></div>
+        </div>
+
+        <div class="field" id="field">
+            <!-- Goal -->
+            <div class="goal-area">
+                <div class="net"></div>
+            </div>
+
+            <!-- KEEPER: YOUR BOBBLEHEAD COURTOIS -->
+            <div class="keeper-container" id="keeper">
+                <img class="keeper-image" src="https://i.ibb.co/3mQzhDhT/imgbin-thibaut-courtois-everton-f-c-chelsea-f-c-belgium-national-football-team-goalkeeper-football-8.jpg" alt="Courtois Bobblehead">
+            </div>
+
+            <!-- Ball + Player Number -->
+            <div class="ball-container" id="ball-container">
+                <div class="ball">⚽</div>
+                <div class="player-number-tag" id="player-number-tag">7</div>
+            </div>
+        </div>
+
+        <!-- UI -->
+        <div class="power-meter">
+            <div class="power-fill" id="power-fill"></div>
+        </div>
+
+        <div class="curve-indicator" id="curve-indicator">🌀</div>
+        <div class="wind-indicator" id="wind-indicator">→</div>
+
+        <div class="instructions">👇 TOUCH & HOLD → SWIPE to curve → RELEASE to shoot!</div>
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const setupScreen = document.getElementById('setup-screen');
+            const gameScreen = document.getElementById('game-screen');
+            const startBtn = document.getElementById('start-btn');
+            const field = document.getElementById('field');
+
+            const playerNameInput = document.getElementById('player-name');
+            const playerNumberInput = document.getElementById('player-number');
+            const displayName = document.getElementById('display-name');
+            const displayNumber = document.getElementById('display-number');
+            const playerNumberTag = document.getElementById('player-number-tag');
+
+            const scoreDisplay = document.getElementById('score');
+            const resultDiv = document.getElementById('result');
+            const ballContainer = document.getElementById('ball-container');
+            const keeper = document.getElementById('keeper');
+            const powerFill = document.getElementById('power-fill');
+            const curveIndicator = document.getElementById('curve-indicator');
+            const windIndicator = document.getElementById('wind-indicator');
+
+            let score = 0;
+            let isCharging = false;
+            let powerLevel = 0;
+            let curveAmount = 0;
+            let windEffect = 0;
+            let startX = 0;
+
+            // Audio
+            let audioContext;
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.warn("Web Audio not supported");
+            }
+
+            function playSound(freq, duration, type = "sine") {
+                if (!audioContext) return;
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                oscillator.type = type;
+                oscillator.frequency.value = freq;
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                gainNode.gain.value = 0.1;
+                oscillator.start();
+                setTimeout(() => oscillator.stop(), duration);
+            }
+
+            // Start Game
+            startBtn.addEventListener('click', () => {
+                const name = playerNameInput.value.trim() || "Striker";
+                const number = playerNumberInput.value.trim() || "7";
+
+                if (isNaN(number) || number < 1 || number > 99) {
+                    alert("Please enter a valid jersey number (1-99).");
+                    return;
+                }
+
+                displayName.textContent = name;
+                displayNumber.textContent = number;
+                playerNumberTag.textContent = number;
+
+                setupScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+
+                showResult("🎯 Hold → Swipe → Release!");
+                generateWind();
+            });
+
+            function generateWind() {
+                windEffect = (Math.random() * 20 - 10);
+                windIndicator.textContent = windEffect > 0 ? "→" : windEffect < 0 ? "←" : "·";
+                windIndicator.style.color = windEffect > 0 ? "#4CAF50" : windEffect < 0 ? "#FF5252" : "#FFF";
+                windIndicator.style.opacity = "1";
+            }
+
+            // Touch handling
+            field.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (isCharging) return;
+
+                const touch = e.touches[0];
+                startX = touch.clientX;
+                isCharging = true;
+                powerLevel = 0;
+                curveAmount = 0;
+                curveIndicator.style.opacity = "0";
+
+                const chargeInterval = setInterval(() => {
+                    if (!isCharging) {
+                        clearInterval(chargeInterval);
+                        return;
+                    }
+                    powerLevel += 2;
+                    if (powerLevel > 100) powerLevel = 100;
+                    powerFill.style.width = `${powerLevel}%`;
+                }, 50);
+
+                const stopCharge = (e) => {
+                    clearInterval(chargeInterval);
+                    isCharging = false;
+                    shootBall();
+                    field.removeEventListener('touchend', stopCharge);
+                    field.removeEventListener('touchcancel', stopCharge);
+                };
+
+                field.addEventListener('touchend', stopCharge, { once: true });
+                field.addEventListener('touchcancel', stopCharge, { once: true });
+            });
+
+            field.addEventListener('touchmove', (e) => {
+                if (!isCharging) return;
+                e.preventDefault();
+
+                const touch = e.touches[0];
+                const deltaX = touch.clientX - startX;
+                curveAmount = Math.max(-1, Math.min(1, deltaX / 100));
+
+                curveIndicator.style.opacity = "1";
+                curveIndicator.textContent = curveAmount > 0.1 ? "➡️" : curveAmount < -0.1 ? "⬅️" : "⬆️";
+                curveIndicator.style.transform = `translateX(-50%) translateY(${curveAmount * -30}px)`;
+            });
+
+            async function shootBall() {
+                playSound(300, 200, "square");
+
+                const rect = field.getBoundingClientRect();
+                const goalLeft = rect.left + rect.width * 0.1;
+                const goalRight = rect.left + rect.width * 0.9;
+                const goalWidth = goalRight - goalLeft;
+
+                let targetXPercent = 50 + curveAmount * 30;
+                let targetX = goalLeft + (targetXPercent / 100) * goalWidth + windEffect;
+                targetX = Math.max(goalLeft, Math.min(goalRight, targetX));
+                const finalPercent = ((targetX - rect.left) / rect.width) * 100;
+
+                // Animate keeper
+                keeper.style.transition = "all 0.6s";
+                keeper.style.left = `${finalPercent + (Math.random()*20 - 10)}%`;
+
+                // Animate ball
+                ballContainer.style.transition = `all ${1.2 - (powerLevel/120)}s cubic-bezier(0.2, 0.8, 0.3, 1)`;
+                ballContainer.style.top = "40px";
+                ballContainer.style.left = `${finalPercent}%`;
+
+                await delay(800);
+
+                const keeperPos = parseFloat(keeper.style.left);
+                const distance = Math.abs(finalPercent - keeperPos);
+
+                let outcome = "goal";
+                if (distance < 15) {
+                    outcome = "saved";
+                } else if (finalPercent < 15 || finalPercent > 85) {
+                    if (Math.random() < 0.4) outcome = "post";
+                }
+
+                if (outcome === "saved") {
+                    playSound(200, 300, "sawtooth");
+                    ballContainer.style.top = "120px";
+                    showResult("🧤 COURTOIS SAYS NO!", "#FF5252");
+                } else if (outcome === "post") {
+                    playSound(400, 100, "square");
+                    ballContainer.style.top = "100px";
+                    ballContainer.style.transform = "translateX(-50%) rotate(20deg)";
+                    await delay(200);
+                    ballContainer.style.transform = "translateX(-50%) rotate(-20deg)";
+                    await delay(200);
+                    ballContainer.style.transform = "translateX(-50%)";
+                    showResult("💥 OFF THE POST!", "#FFD700");
+                } else {
+                    playSound(600, 300, "sine");
+                    showResult("✅ GOOOAL! TOP CORNER!", "#4CAF50");
+                    score++;
+                    scoreDisplay.textContent = score;
+                }
+
+                await delay(2000);
+                resetField();
+                generateWind();
+            }
+
+            function resetField() {
+                ballContainer.style.transition = "none";
+                ballContainer.style.top = "210px";
+                ballContainer.style.left = "50%";
+                ballContainer.style.transform = "translateX(-50%)";
+                keeper.style.left = "50%";
+                powerFill.style.width = "0%";
+                curveIndicator.style.opacity = "0";
+            }
+
+            function showResult(text, color = "white") {
+                resultDiv.textContent = text;
+                resultDiv.style.color = color;
+            }
+
+            function delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        });
+    </script>
+</body>
+</html>
